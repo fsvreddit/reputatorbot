@@ -62,6 +62,7 @@ export async function backupAllScores (): Promise<UiResponse> {
         await reddit.updateWikiPageSettings({
             subredditName: context.subredditName,
             page: BACKUP_WIKI_PAGE,
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-assignment
             permLevel: 2, // Mods Only
             listed: true,
         });

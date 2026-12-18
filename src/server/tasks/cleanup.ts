@@ -2,14 +2,14 @@ import { context, reddit, redis, scheduler, TaskRequest, TaskResponse, User } fr
 import type { Context } from "hono";
 import { addDays, addMinutes, addSeconds } from "date-fns";
 import { CleanupJobData, POINTS_STORE_KEY, SchedulerJob, UpdateLeaderboardJobData } from "../core";
-import { hasTriggerBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 
 const CLEANUP_LOG_KEY = "cleanupStore";
 const DAYS_BETWEEN_CHECKS = 28;
 
 export const handleCleanupJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<CleanupJobData>>();
-    if (jobRequest.data.jobGuid && await hasTriggerBeenHandled(`cleanup:${jobRequest.data.jobGuid}`)) {
+    if (jobRequest.data.jobGuid && await hasEventBeenHandled(`cleanup:${jobRequest.data.jobGuid}`)) {
         console.warn(`Duplicate cleanup job ignored: ${jobRequest.data.jobGuid}`);
         return c.json({ message: "duplicate cleanup job ignored" }, 200);
     }

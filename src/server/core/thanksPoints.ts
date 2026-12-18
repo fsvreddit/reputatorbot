@@ -326,7 +326,7 @@ export async function setUserScore (username: string, newScore: ScoreResult, app
         } satisfies UpdateLeaderboardJobData,
     });
 
-    const existingFlairOverwriteHandling = (appSettings[AppSetting.ExistingFlairHandling] as ExistingFlairOverwriteHandling | undefined) ?? ExistingFlairOverwriteHandling.OverwriteNumeric;
+    const [existingFlairOverwriteHandling] = (appSettings[AppSetting.ExistingFlairHandling] as ExistingFlairOverwriteHandling[] | undefined) ?? [ExistingFlairOverwriteHandling.OverwriteNumeric];
 
     let shouldSetUserFlair: boolean;
     if (existingFlairOverwriteHandling === ExistingFlairOverwriteHandling.OverwriteAll) {
