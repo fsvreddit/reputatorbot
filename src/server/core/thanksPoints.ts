@@ -2,10 +2,11 @@ import { context, reddit, redis, scheduler, settings, SettingsValues, User } fro
 import { isT3, T1, T3 } from "@devvit/shared-types/tid.js";
 import { addWeeks } from "date-fns";
 import { ExistingFlairOverwriteHandling, ReplyOptions, TemplateDefaults, AppSetting } from "./settings.js";
-import { isModerator, POINTS_STORE_KEY, SchedulerJob, UpdateLeaderboardJobData } from ".";
+import { POINTS_STORE_KEY, SchedulerJob, UpdateLeaderboardJobData } from ".";
 import { OnCommentSubmitRequest, OnCommentUpdateRequest } from "@devvit/web/shared";
 import markdownEscape from "markdown-escape";
 import { setCleanupForUsers } from "../tasks/index.js";
+import { isModerator } from "@fsvreddit/fsv-devvit-web-helpers";
 
 async function replyToUser (replyMode: ReplyOptions | undefined, toUserName: string, messageBody: string, commentId: T1) {
     if (!replyMode || replyMode === ReplyOptions.NoReply) {
@@ -155,7 +156,7 @@ export async function handleThanksEvent (event: OnCommentSubmitRequest | OnComme
         }
     }
 
-    const isMod = await isModerator(event.author.name);
+    const isMod = await isModerator(context.subredditName, event.author.name);
 
     if (containsUserCommand && !containsModCommand && event.author.id !== event.post.authorId) {
         if (!appSettings[AppSetting.AnyoneCanAwardPoints]) {
