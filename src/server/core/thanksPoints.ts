@@ -317,13 +317,13 @@ export async function setUserScore (username: string, newScore: ScoreResult, app
     await setCleanupForUsers([username]);
 
     // Queue a leaderboard update.
-    await scheduler.runJob({
+    await scheduler.runJob<UpdateLeaderboardJobData>({
         name: SchedulerJob.UpdateLeaderboard,
         runAt: new Date(),
         data: {
             reason: `Awarded a point to ${username}. New score: ${newScore.score}`,
             jobGuid: crypto.randomUUID(),
-        } satisfies UpdateLeaderboardJobData,
+        },
     });
 
     const [existingFlairOverwriteHandling] = (appSettings[AppSetting.ExistingFlairHandling] as ExistingFlairOverwriteHandling[] | undefined) ?? [ExistingFlairOverwriteHandling.OverwriteNumeric];

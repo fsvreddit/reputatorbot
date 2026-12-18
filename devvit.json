@@ -277,7 +277,8 @@
                     "leaderboardWikiPage": {
                         "type": "string",
                         "label": "Leaderboard Wiki Page",
-                        "defaultValue": "reputatorbotleaderboard"
+                        "defaultValue": "reputatorbotleaderboard",
+                        "validationEndpoint": "/internal/validators/wiki-page-name-valid"
                     },
                     "leaderboardSize": {
                         "type": "number",

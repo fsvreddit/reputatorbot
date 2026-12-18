@@ -9,6 +9,7 @@
     "deploy": "npm run type-check && npm run lint && devvit upload",
     "dev": "devvit playtest",
     "launch": "npm run deploy && devvit publish",
+    "test": "vitest run --config vitest.config.ts",
     "lint": "eslint 'src/**/*.{ts,tsx}'",
     "type-check": "tsc --build && tsc --build --clean"
   },
@@ -22,6 +23,7 @@
     "@fsvreddit/fsv-devvit-web-helpers": "^1.0.0",
     "@hono/node-server": "^2.0.0",
     "date-fns": "^4.0.0",
+    "devvit-routes-helper": "^0.0.5",
     "hono": "^5.0.3",
     "markdown-escape": "^2.0.0",
     "pako": "^3.0.1",
@@ -44,6 +46,7 @@
     "eslint": "^10.0.0",
     "tailwindcss": "^4.1.18",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "^8.0.3"
+    "vite": "^8.0.3",
+    "vitest": "^5.1.2"
   }
 }

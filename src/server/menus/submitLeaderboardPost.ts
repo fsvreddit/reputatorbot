@@ -1,6 +1,7 @@
 import { UiResponse } from "@devvit/web/shared";
 import type { Context } from "hono";
 import { performModCheck } from "./modCheck";
+import { FormName } from "../core";
 
 export const handleSubmitLeaderboardPostMenu = async (c: Context) => {
     const modCheckResult = await performModCheck();
@@ -10,7 +11,7 @@ export const handleSubmitLeaderboardPostMenu = async (c: Context) => {
 
     return c.json<UiResponse>({
         showForm: {
-            name: "submitLeaderboardPostForm",
+            name: FormName.SubmitLeaderboardPost,
             form: {
                 fields: [
                     {
