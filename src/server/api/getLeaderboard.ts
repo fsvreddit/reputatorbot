@@ -5,8 +5,7 @@ import type { LeaderboardEntry, LeaderboardResponse } from "../../shared/index.j
 
 export const getLeaderboard = async (c: Context) => {
     try {
-        const appSettings = await settings.getAll();
-        const leaderboardSize = (appSettings[AppSetting.LeaderboardSize] as number | undefined) ?? 20;
+        const leaderboardSize = await settings.get<number>(AppSetting.LeaderboardSize) ?? 20;
 
         const highScores = await redis.zRange(POINTS_STORE_KEY, 0, leaderboardSize - 1, {
             by: "rank",
