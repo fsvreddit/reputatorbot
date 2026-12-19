@@ -2,7 +2,7 @@ import { context, reddit, redis, scheduler, settings, WikiPage, ZMember } from "
 import { deflate, inflate } from "pako";
 import pluralize from "pluralize";
 import { AppSetting } from "./settings.js";
-import { FormName, POINTS_STORE_KEY } from "./constants.js";
+import { FormName, INSTALL_DATE_KEY, POINTS_STORE_KEY } from "./constants.js";
 import z from "zod";
 import { UiResponse } from "@devvit/web/shared";
 import { scheduleAdhocCleanup, setCleanupForUsers } from "../tasks";
@@ -177,7 +177,7 @@ export async function restoreFormHandler (restoreFormValues: RestoreScoresFormVa
     });
 
     // Remove "Install Date" redis key, because we can now assume that historical data is populated.
-    await redis.del("InstallDate");
+    await redis.del(INSTALL_DATE_KEY);
 
     await scheduleAdhocCleanup();
 

@@ -1,9 +1,9 @@
 import { redis } from "@devvit/web/server";
 import type { Context } from "hono";
-import { handleAppInstallOrUpgrade } from "../core";
+import { handleAppInstallOrUpgrade, INSTALL_DATE_KEY } from "../core";
 
 export const onAppInstall = async (c: Context) => {
-    await redis.set("InstallDate", new Date().getTime().toString());
+    await redis.set(INSTALL_DATE_KEY, new Date().getTime().toString());
 
     await redis.del("cleanupRecentlyRun");
 

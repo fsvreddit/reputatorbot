@@ -1,6 +1,6 @@
 import { context, redis, reddit, settings, TaskRequest } from "@devvit/web/server";
 import type { Context } from "hono";
-import { AppSetting, LeaderboardMode, POINTS_STORE_KEY, UpdateLeaderboardJobData } from "../core";
+import { AppSetting, INSTALL_DATE_KEY, LeaderboardMode, POINTS_STORE_KEY, UpdateLeaderboardJobData } from "../core";
 import markdownEscape from "markdown-escape";
 import pluralize from "pluralize";
 import { hasEventBeenHandled, updateWikiPageMulti } from "@fsvreddit/fsv-devvit-web-helpers";
@@ -39,7 +39,7 @@ export async function updateLeaderboard (jobRequest: TaskRequest<UpdateLeaderboa
 
     wikiContents += `\n\nThe leaderboard shows the top ${leaderboardSize} ${pluralize("user", leaderboardSize)} who ${pluralize("has", leaderboardSize)} been awarded at least one point`;
 
-    const installDateTimestamp = await redis.get("InstallDate");
+    const installDateTimestamp = await redis.get(INSTALL_DATE_KEY);
     if (installDateTimestamp) {
         const installDate = new Date(parseInt(installDateTimestamp));
         wikiContents += ` since ${installDate.toUTCString()}`;

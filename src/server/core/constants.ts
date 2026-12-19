@@ -1,4 +1,5 @@
 export const POINTS_STORE_KEY = "thanksPointsStore";
+export const INSTALL_DATE_KEY = "InstallDate";
 
 export enum SchedulerJob {
     CleanupJob = "cleanupJob",
