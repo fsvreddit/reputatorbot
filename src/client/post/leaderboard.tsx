@@ -109,6 +109,7 @@ export function Leaderboard (): React.ReactElement {
             const response = await fetch(`/api/check-my-score?username=${encodeURIComponent(context.username)}`);
 
             if (!response.ok) {
+                showToast("Unable to check your score right now.");
                 throw new Error(`Failed to check score: ${response.statusText}`);
             }
 
