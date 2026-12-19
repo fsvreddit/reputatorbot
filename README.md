@@ -41,6 +41,10 @@ This app is open source and licenced under the BSD 3-Clause Licence. [You can fi
 
 For older changes, see the [changelog](https://github.com/fsvreddit/reputatorbot/blob/main/changelog.md)
 
+### v2.3.0
+
+* Added a "check my score" button for logged-in users
+
 ### v2.2.1
 
 * Update Devvit and add extra logging. No user-facing changes.

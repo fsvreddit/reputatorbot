@@ -10,8 +10,7 @@
         "entrypoints": {
             "default": {
                 "entry": "leaderboard.html",
-                "height": "tall",
-                "inline": true
+                "height": "tall"
             }
         }
     },
