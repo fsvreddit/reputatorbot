@@ -21,21 +21,14 @@
     },
     "triggers": {
         "onAppInstall": "/internal/triggers/app-install",
+        "onAppUpgrade": "/internal/triggers/app-upgrade",
         "onCommentSubmit": "/internal/triggers/comment-submit",
         "onCommentUpdate": "/internal/triggers/comment-update"
     },
     "scheduler": {
         "tasks": {
-            "cleanupJob": {
-                "endpoint": "/internal/tasks/cleanup-job",
-                "cron": "5 * * * *",
-                "data": {
-                    "fromCron": true
-                }
-            },
-            "updateLeaderboard": {
-                "endpoint": "/internal/tasks/update-leaderboard-job"
-            }
+            "cleanupJob": "/internal/tasks/cleanup-job",
+            "updateLeaderboard": "/internal/tasks/update-leaderboard-job"
         }
     },
     "menu": {

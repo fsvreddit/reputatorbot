@@ -2,6 +2,7 @@ import { DevvitRouteDefinition, DevvitRouteType } from "devvit-routes-helper";
 import { onAppInstall } from "./appInstall.js";
 import { onCommentSubmit } from "./commentSubmit.js";
 import { onCommentUpdate } from "./commentUpdate.js";
+import { onAppUpgrade } from "./appUpgrade.js";
 
 export const triggerRoutes: DevvitRouteDefinition = [
     {
@@ -9,6 +10,12 @@ export const triggerRoutes: DevvitRouteDefinition = [
         triggerType: "onAppInstall",
         path: "/internal/triggers/app-install",
         handler: onAppInstall,
+    },
+    {
+        type: DevvitRouteType.Trigger,
+        triggerType: "onAppUpgrade",
+        path: "/internal/triggers/app-upgrade",
+        handler: onAppUpgrade,
     },
     {
         type: DevvitRouteType.Trigger,
