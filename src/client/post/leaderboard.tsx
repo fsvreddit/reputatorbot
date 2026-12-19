@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { context, showToast } from "@devvit/web/client";
-import type { LeaderboardResponse, LeaderboardEntry } from "../../shared/index.js";
+import type { LeaderboardResponse, LeaderboardEntry, CheckMyScoreResponse } from "../../shared/index.js";
 
 interface LeaderboardState {
     isLoading: boolean;
@@ -112,19 +112,11 @@ export function Leaderboard (): React.ReactElement {
                 throw new Error(`Failed to check score: ${response.statusText}`);
             }
 
-            const data: unknown = await response.json();
-
-            if (typeof data !== "object" || data === null || !("found" in data) || typeof data.found !== "boolean") {
-                throw new Error("Invalid score response");
-            }
+            const data = await response.json() as CheckMyScoreResponse;
 
             if (!data.found) {
                 showToast("You do not currently have a ranking.");
                 return;
-            }
-
-            if (!("rank" in data) || !("score" in data) || typeof data.rank !== "number" || typeof data.score !== "number") {
-                throw new Error("Invalid ranked score response");
             }
 
             showToast(`Your current rank is #${data.rank} with ${data.score} points.`);
