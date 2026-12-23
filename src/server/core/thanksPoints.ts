@@ -7,6 +7,7 @@ import { OnCommentSubmitRequest, OnCommentUpdateRequest } from "@devvit/web/shar
 import markdownEscape from "markdown-escape";
 import { setCleanupForUsers } from "../tasks/index.js";
 import { isModerator } from "@fsvreddit/fsv-devvit-web-helpers";
+import { canAwardThanksPoints } from "./thanksPermission.js";
 
 async function replyToUser (replyMode: ReplyOptions | undefined, toUserName: string, messageBody: string, commentId: T1) {
     if (!replyMode || replyMode === ReplyOptions.NoReply) {
@@ -127,8 +128,13 @@ export async function handleThanksEvent (event: OnCommentSubmitRequest | OnComme
     const appSettings = await settings.getAll();
 
     const userCommandVal = appSettings[AppSetting.ThanksCommand] as string | undefined;
-    const userCommandList = userCommandVal?.split("\n").map(command => command.toLowerCase().trim()) ?? [];
-    const modCommand = appSettings[AppSetting.ModThanksCommand] as string | undefined;
+    const userCommandList = userCommandVal?.split("\n")
+        .map(command => command.toLowerCase().trim())
+        .filter(command => command.length > 0) ?? [];
+    const modCommandVal = appSettings[AppSetting.ModThanksCommand] as string | undefined;
+    const modCommandList = modCommandVal?.split("\n")
+        .map(command => command.toLowerCase().trim())
+        .filter(command => command.length > 0) ?? [];
 
     let containsUserCommand: boolean;
     if (appSettings[AppSetting.ThanksCommandUsesRegex]) {
@@ -138,13 +144,14 @@ export async function handleThanksEvent (event: OnCommentSubmitRequest | OnComme
         containsUserCommand = userCommandList.some(command => event.comment?.body.toLowerCase().includes(command));
     }
 
-    const containsModCommand = modCommand && event.comment.body.toLowerCase().includes(modCommand.toLowerCase().trim());
+    const containsModCommand = modCommandList.some(command => event.comment?.body.toLowerCase().includes(command));
 
     if (!containsUserCommand && !containsModCommand) {
         return;
     }
 
     console.log(`${event.comment.id}: Comment from ${event.author.name} contains a reputation points command.`);
+    console.log(`${event.comment.id}: User command: ${containsUserCommand}, Mod command: ${containsModCommand}`);
 
     const postFlairTextToIgnoreSetting = appSettings[AppSetting.PostFlairTextToIgnore] as string | undefined ?? "";
     if (postFlairTextToIgnoreSetting && event.post.linkFlair) {
@@ -157,19 +164,19 @@ export async function handleThanksEvent (event: OnCommentSubmitRequest | OnComme
     }
 
     const isMod = await isModerator(context.subredditName, event.author.name);
+    const isPostAuthor = event.author.id === event.post.authorId;
+    const userIsSuperuser = !isMod && !isPostAuthor ? await getUserIsSuperuser(event.author.name) : false;
 
-    if (containsUserCommand && !containsModCommand && event.author.id !== event.post.authorId) {
-        if (!appSettings[AppSetting.AnyoneCanAwardPoints]) {
-            console.log(`${event.comment.id}: points attempt made by ${event.author.name} who is not the OP`);
-            return;
-        }
-    } else if (containsModCommand) {
-        const userIsSuperuser = await getUserIsSuperuser(event.author.name);
-
-        if (!isMod && !userIsSuperuser) {
-            console.log(`${event.comment.id}: mod points attempt by ${event.author.name} who is neither a mod nor a superuser`);
-            return;
-        }
+    if (!canAwardThanksPoints({
+        containsUserCommand,
+        containsModCommand,
+        isModerator: isMod,
+        isSuperuser: userIsSuperuser,
+        isPostAuthor,
+        anyoneCanAwardPoints: appSettings[AppSetting.AnyoneCanAwardPoints] as boolean | undefined ?? false,
+    })) {
+        console.log(`${event.comment.id}: points attempt made by ${event.author.name} who is neither the OP, a mod, nor a superuser`);
+        return;
     }
 
     const usersWhoCantAwardPointsSetting = appSettings[AppSetting.UsersWhoCannotAwardPoints] as string | undefined ?? "";
@@ -237,14 +244,14 @@ export async function handleThanksEvent (event: OnCommentSubmitRequest | OnComme
     // Check to see if user has reached the superuser threshold.
     const autoSuperuserThreshold = appSettings[AppSetting.AutoSuperuserThreshold] as number | undefined ?? 0;
     const [notifyOnAutoSuperuser] = appSettings[AppSetting.NotifyOnAutoSuperuser] as ReplyOptions[] | undefined ?? [ReplyOptions.NoReply];
-    if (autoSuperuserThreshold && modCommand && newScore.score === autoSuperuserThreshold && notifyOnAutoSuperuser !== ReplyOptions.NoReply) {
+    if (autoSuperuserThreshold && modCommandList[0] && newScore.score === autoSuperuserThreshold && notifyOnAutoSuperuser !== ReplyOptions.NoReply) {
         console.log(`${event.comment.id}: ${parentCommentUser.username} has reached the auto superuser threshold. Notifying.`);
         let message = appSettings[AppSetting.NotifyOnAutoSuperuserTemplate] as string | undefined ?? TemplateDefaults.NotifyOnSuperuserTemplate;
         message = message.replaceAll("u/{{authorname}}", `u/${parentCommentUser.username}`)
             .replaceAll("{{authorname}}", markdownEscape(parentCommentUser.username))
             .replaceAll("{{permalink}}", parentComment.permalink)
             .replaceAll("{{threshold}}", autoSuperuserThreshold.toString())
-            .replaceAll("{{pointscommand}}", modCommand);
+            .replaceAll("{{pointscommand}}", modCommandList[0]);
 
         await replyToUser(notifyOnAutoSuperuser, parentCommentUser.username, message, parentComment.id);
     }

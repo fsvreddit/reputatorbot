@@ -26,14 +26,22 @@
     },
     "scheduler": {
         "tasks": {
-            "cleanupJob": "/internal/tasks/cleanup-job",
-            "updateLeaderboard": "/internal/tasks/update-leaderboard-job"
+            "cleanupJob": {
+                "endpoint": "/internal/tasks/cleanup-job",
+                "cron": "5 * * * *",
+                "data": {
+                    "fromCron": true
+                }
+            },
+            "updateLeaderboard": {
+                "endpoint": "/internal/tasks/update-leaderboard-job"
+            }
         }
     },
     "menu": {
         "items": [
             {
-                "label": "Submit Leaderboard Post",
+                "label": "Submit ReputatorBot Leaderboard Post",
                 "forUserType": "moderator",
                 "location": "subreddit",
                 "endpoint": "/internal/menu/submit-leaderboard-post"
@@ -72,7 +80,7 @@
                     "thanksCommand": {
                         "type": "paragraph",
                         "label": "Command or commands for users to award reputation points",
-                        "helpText": "If you want to allow more than one command, place each command on a new line",
+                        "helpText": "If you want to allow more than one command, place each command on a new line. Commands are not case sensitive.",
                         "defaultValue": "!thanks",
                         "validationEndpoint": "/internal/validators/must-select-command"
                     },
@@ -82,9 +90,9 @@
                         "defaultValue": false
                     },
                     "modThanksCommand": {
-                        "type": "string",
-                        "label": "Alternate command for mods and trusted users to award reputation points",
-                        "helpText": "Optional.",
+                        "type": "paragraph",
+                        "label": "Additional command or commands for awarding reputation points",
+                        "helpText": "Optional. If you want to allow more than one command, place each command on a new line. Commands are not case sensitive and may overlap with the user commands.",
                         "defaultValue": "!modThanks"
                     },
                     "anyoneCanAwardPoints": {
@@ -96,7 +104,7 @@
                     "superUsers": {
                         "type": "string",
                         "label": "A list of trusted users other than mods who can award points",
-                        "helpText": "Optional. Enter a comma-separated list of users who can award points in addition to mods using the mod command"
+                        "helpText": "Optional. Enter a comma-separated list of users who can use either command list from any post"
                     },
                     "autoSuperuserThreshold": {
                         "type": "number",

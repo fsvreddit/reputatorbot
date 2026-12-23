@@ -1,8 +1,8 @@
 import type { Context } from "hono";
-import { handleAppInstallOrUpgrade } from "../core";
+import { scheduleAdhocCleanup } from "../tasks";
 
 export const onAppUpgrade = async (c: Context) => {
-    await handleAppInstallOrUpgrade();
+    await scheduleAdhocCleanup();
 
     return c.json({ message: "app upgraded" }, 200);
 };
