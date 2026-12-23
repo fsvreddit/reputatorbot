@@ -1,7 +1,7 @@
 import { OnCommentSubmitRequest, TriggerResponse } from "@devvit/web/shared";
 import type { Context } from "hono";
 import { handleThanksEvent } from "../core/thanksPoints";
-import { fixCommentTriggerEvent, hasTriggerBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { fixCommentTriggerEvent, hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 
 export const onCommentSubmit = async (c: Context) => {
     const commentSubmitRequest = await fixCommentTriggerEvent(await c.req.json<OnCommentSubmitRequest>());
@@ -9,7 +9,7 @@ export const onCommentSubmit = async (c: Context) => {
         return c.json<TriggerResponse>({ message: "invalid request: missing comment" }, 400);
     }
 
-    if (await hasTriggerBeenHandled(`commentSubmit:${commentSubmitRequest.comment.id}`)) {
+    if (await hasEventBeenHandled(`commentSubmit:${commentSubmitRequest.comment.id}`)) {
         return c.json<TriggerResponse>({ message: "duplicate trigger ignored" }, 200);
     }
 

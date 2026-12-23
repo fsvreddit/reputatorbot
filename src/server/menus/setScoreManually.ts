@@ -3,6 +3,7 @@ import { MenuItemRequest, UiResponse, T1 } from "@devvit/web/shared";
 import type { Context } from "hono";
 import { getCurrentScore } from "../core/thanksPoints";
 import { performModCheck } from "./modCheck";
+import { FormName } from "../core";
 
 export const handleSetScoreManuallyMenu = async (c: Context) => {
     const modCheckResult = await performModCheck();
@@ -31,7 +32,7 @@ export const handleSetScoreManuallyMenu = async (c: Context) => {
 
     return c.json<UiResponse>({
         showForm: {
-            name: "manualSetPointsForm",
+            name: FormName.ManualSetPoints,
             form: {
                 title: `Manually set points for ${comment.authorName}`,
                 fields: [

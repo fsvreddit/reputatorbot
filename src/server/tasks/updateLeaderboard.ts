@@ -1,13 +1,13 @@
 import { context, redis, reddit, settings, TaskRequest } from "@devvit/web/server";
 import type { Context } from "hono";
-import { AppSetting, LeaderboardMode, POINTS_STORE_KEY, UpdateLeaderboardJobData } from "../core";
+import { AppSetting, INSTALL_DATE_KEY, LeaderboardMode, POINTS_STORE_KEY, UpdateLeaderboardJobData } from "../core";
 import markdownEscape from "markdown-escape";
 import pluralize from "pluralize";
-import { hasTriggerBeenHandled, updateWikiPageMulti } from "@fsvreddit/fsv-devvit-web-helpers";
+import { hasEventBeenHandled, updateWikiPageMulti } from "@fsvreddit/fsv-devvit-web-helpers";
 
 export const updateLeaderboardJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<UpdateLeaderboardJobData>>();
-    if (await hasTriggerBeenHandled(`updateLeaderboard:${jobRequest.data.jobGuid}`)) {
+    if (await hasEventBeenHandled(`updateLeaderboard:${jobRequest.data.jobGuid}`)) {
         console.warn(`Duplicate leaderboard update job ignored: ${jobRequest.data.jobGuid}`);
         return c.json({ message: "duplicate leaderboard update job ignored" }, 200);
     }
@@ -39,7 +39,7 @@ export async function updateLeaderboard (jobRequest: TaskRequest<UpdateLeaderboa
 
     wikiContents += `\n\nThe leaderboard shows the top ${leaderboardSize} ${pluralize("user", leaderboardSize)} who ${pluralize("has", leaderboardSize)} been awarded at least one point`;
 
-    const installDateTimestamp = await redis.get("InstallDate");
+    const installDateTimestamp = await redis.get(INSTALL_DATE_KEY);
     if (installDateTimestamp) {
         const installDate = new Date(parseInt(installDateTimestamp));
         wikiContents += ` since ${installDate.toUTCString()}`;
@@ -65,12 +65,12 @@ export async function updateLeaderboard (jobRequest: TaskRequest<UpdateLeaderboa
     const correctPermissionLevel = leaderboardMode === LeaderboardMode.Public ? 0 : 2;
 
     const wikiPageSettings = await wikiPage.getSettings();
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
     if (wikiPageSettings.permLevel as number !== correctPermissionLevel) {
         await reddit.updateWikiPageSettings({
             subredditName: context.subredditName,
             page: wikiPageName,
             listed: true,
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-assignment
             permLevel: correctPermissionLevel,
         });
     }

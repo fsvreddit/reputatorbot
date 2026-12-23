@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { LeaderboardResponse, LeaderboardEntry } from "../../shared/index.js";
+import { context, showToast } from "@devvit/web/client";
+import type { LeaderboardResponse, LeaderboardEntry, CheckMyScoreResponse } from "../../shared/index.js";
 
 interface LeaderboardState {
     isLoading: boolean;
@@ -16,8 +17,11 @@ export function Leaderboard (): React.ReactElement {
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [currentPage, setCurrentPage] = useState(0);
     const [rowHeight, setRowHeight] = useState(64);
+    const [highlightedRank, setHighlightedRank] = useState<number | null>(null);
+    const [isCheckingMyScore, setIsCheckingMyScore] = useState(false);
     const tableContainerRef = useRef<HTMLDivElement | null>(null);
     const tableHeaderRef = useRef<HTMLTableSectionElement | null>(null);
+    const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
         void (async () => {
@@ -71,6 +75,12 @@ export function Leaderboard (): React.ReactElement {
         };
     }, [rowHeight, state.data?.length]);
 
+    useEffect(() => () => {
+        if (highlightTimeoutRef.current) {
+            clearTimeout(highlightTimeoutRef.current);
+        }
+    }, []);
+
     const entries = state.data ?? [];
     const totalPages = Math.max(1, Math.ceil(entries.length / rowsPerPage));
     const clampedPage = Math.min(currentPage, totalPages - 1);
@@ -84,9 +94,57 @@ export function Leaderboard (): React.ReactElement {
     const pageStart = clampedPage * rowsPerPage;
     const pageEnd = pageStart + rowsPerPage;
     const pagedEntries = entries.slice(pageStart, pageEnd);
+    const canCheckMyScore = Boolean(context.userId && context.username);
     const footerSummary = entries.length === 1
         ? "Showing 1 user"
         : `Showing ${pageStart + 1}-${Math.min(pageEnd, entries.length)} of ${entries.length} users`;
+
+    const handleCheckMyScore = async (): Promise<void> => {
+        if (!context.username) {
+            return;
+        }
+
+        try {
+            setIsCheckingMyScore(true);
+            const response = await fetch(`/api/check-my-score?username=${encodeURIComponent(context.username)}`);
+
+            if (!response.ok) {
+                showToast("Unable to check your score right now.");
+                throw new Error(`Failed to check score: ${response.statusText}`);
+            }
+
+            const data = await response.json() as CheckMyScoreResponse;
+
+            if (!data.found) {
+                showToast("You do not currently have a ranking.");
+                return;
+            }
+
+            showToast(`Your current rank is #${data.rank} with ${data.score} points.`);
+
+            if (data.rank > entries.length) {
+                return;
+            }
+
+            const targetPage = Math.floor((data.rank - 1) / rowsPerPage);
+            setCurrentPage(targetPage);
+            setHighlightedRank(data.rank);
+
+            if (highlightTimeoutRef.current) {
+                clearTimeout(highlightTimeoutRef.current);
+            }
+
+            highlightTimeoutRef.current = setTimeout(() => {
+                setHighlightedRank(null);
+                highlightTimeoutRef.current = null;
+            }, 2500);
+        } catch (error) {
+            console.error("Error checking my score:", error);
+            showToast("Unable to check your score right now.");
+        } finally {
+            setIsCheckingMyScore(false);
+        }
+    };
 
     if (state.isLoading) {
         return (
@@ -142,43 +200,49 @@ export function Leaderboard (): React.ReactElement {
                         </tr>
                     </thead>
                     <tbody>
-                        {pagedEntries.map((entry, index) => (
-                            <tr
-                                key={entry.username}
-                                ref={index === 0
-                                    ? (element) => {
-                                            if (element) {
-                                                const measuredRowHeight = element.getBoundingClientRect().height;
-                                                if (measuredRowHeight > 0 && Math.abs(measuredRowHeight - rowHeight) > 0.5) {
-                                                    setRowHeight(measuredRowHeight);
+                        {pagedEntries.map((entry, index) => {
+                            let rowBackgroundClass = "bg-gray-50 dark:bg-gray-900";
+                            if ((pageStart + index) % 2 === 0) {
+                                rowBackgroundClass = "bg-white dark:bg-gray-950";
+                            }
+                            if (highlightedRank === entry.rank) {
+                                rowBackgroundClass = "bg-yellow-100 dark:bg-yellow-800/40";
+                            }
+
+                            return (
+                                <tr
+                                    key={entry.username}
+                                    ref={index === 0
+                                        ? (element) => {
+                                                if (element) {
+                                                    const measuredRowHeight = element.getBoundingClientRect().height;
+                                                    if (measuredRowHeight > 0 && Math.abs(measuredRowHeight - rowHeight) > 0.5) {
+                                                        setRowHeight(measuredRowHeight);
+                                                    }
                                                 }
                                             }
-                                        }
-                                    : undefined}
-                                className={`border-b border-gray-200 dark:border-gray-700 transition-colors ${
-                                    (pageStart + index) % 2 === 0
-                                        ? "bg-white dark:bg-gray-950"
-                                        : "bg-gray-50 dark:bg-gray-900"
-                                } hover:bg-blue-50 dark:hover:bg-gray-800`}
-                            >
-                                <td className="px-2 sm:px-4 md:px-6 py-3 sm:py-4 text-center">
-                                    <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-blue-500 text-white font-semibold text-xs sm:text-sm">
-                                        {entry.rank}
-                                    </span>
-                                </td>
-                                <td className="px-2 sm:px-4 md:px-6 py-3 sm:py-4 min-w-0">
-                                    <span className="block truncate text-gray-900 dark:text-gray-100 font-medium" title={`u/${entry.username}`}>
-                                        u/
-                                        {entry.username}
-                                    </span>
-                                </td>
-                                <td className="px-2 sm:px-4 md:px-6 py-3 sm:py-4 text-right">
-                                    <span className="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-semibold bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-100">
-                                        {entry.score}
-                                    </span>
-                                </td>
-                            </tr>
-                        ))}
+                                        : undefined}
+                                    className={`border-b border-gray-200 dark:border-gray-700 transition-colors ${rowBackgroundClass} hover:bg-blue-50 dark:hover:bg-gray-800`}
+                                >
+                                    <td className="px-2 sm:px-4 md:px-6 py-3 sm:py-4 text-center">
+                                        <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-blue-500 text-white font-semibold text-xs sm:text-sm">
+                                            {entry.rank}
+                                        </span>
+                                    </td>
+                                    <td className="px-2 sm:px-4 md:px-6 py-3 sm:py-4 min-w-0">
+                                        <span className="block truncate text-gray-900 dark:text-gray-100 font-medium" title={`u/${entry.username}`}>
+                                            u/
+                                            {entry.username}
+                                        </span>
+                                    </td>
+                                    <td className="px-2 sm:px-4 md:px-6 py-3 sm:py-4 text-right">
+                                        <span className="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-semibold bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-100">
+                                            {entry.score}
+                                        </span>
+                                    </td>
+                                </tr>
+                            );
+                        })}
                     </tbody>
                 </table>
             </div>
@@ -187,6 +251,18 @@ export function Leaderboard (): React.ReactElement {
                 <p>{footerSummary}</p>
 
                 <div className="flex items-center gap-2">
+                    {canCheckMyScore && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                void handleCheckMyScore();
+                            }}
+                            disabled={isCheckingMyScore}
+                            className="px-3 py-1.5 rounded-md border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"
+                        >
+                            Check my score
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={() => {

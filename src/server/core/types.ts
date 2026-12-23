@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/consistent-type-definitions */
-
 export type CleanupJobData = {
     fromCron: boolean;
     jobGuid?: string;

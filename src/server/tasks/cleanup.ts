@@ -2,14 +2,14 @@ import { context, reddit, redis, scheduler, TaskRequest, TaskResponse, User } fr
 import type { Context } from "hono";
 import { addDays, addMinutes, addSeconds } from "date-fns";
 import { CleanupJobData, POINTS_STORE_KEY, SchedulerJob, UpdateLeaderboardJobData } from "../core";
-import { hasTriggerBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
+import { hasEventBeenHandled } from "@fsvreddit/fsv-devvit-web-helpers";
 
 const CLEANUP_LOG_KEY = "cleanupStore";
 const DAYS_BETWEEN_CHECKS = 28;
 
 export const handleCleanupJob = async (c: Context) => {
     const jobRequest = await c.req.json<TaskRequest<CleanupJobData>>();
-    if (jobRequest.data.jobGuid && await hasTriggerBeenHandled(`cleanup:${jobRequest.data.jobGuid}`)) {
+    if (jobRequest.data.jobGuid && await hasEventBeenHandled(`cleanup:${jobRequest.data.jobGuid}`)) {
         console.warn(`Duplicate cleanup job ignored: ${jobRequest.data.jobGuid}`);
         return c.json({ message: "duplicate cleanup job ignored" }, 200);
     }
@@ -94,13 +94,13 @@ export async function cleanupDeletedAccounts (jobRequest: TaskRequest<CleanupJob
 
     if (deletedUsers > 0) {
         // Force an immediate leaderboard update, because some accounts newly cleaned up might have been visible there.
-        await scheduler.runJob({
+        await scheduler.runJob<UpdateLeaderboardJobData>({
             name: SchedulerJob.UpdateLeaderboard,
             runAt: new Date(),
             data: {
                 reason: "One or more deleted accounts removed from database",
                 jobGuid: crypto.randomUUID(),
-            } satisfies UpdateLeaderboardJobData,
+            },
         });
     }
 
@@ -108,9 +108,13 @@ export async function cleanupDeletedAccounts (jobRequest: TaskRequest<CleanupJob
 
     if (items.length > 0) {
         // In a backlog, so force another run.
-        await scheduler.runJob({
+        await scheduler.runJob<CleanupJobData>({
             name: SchedulerJob.CleanupJob,
             runAt: new Date(),
+            data: {
+                fromCron: false,
+                jobGuid: crypto.randomUUID(),
+            },
         });
     } else {
         await scheduleAdhocCleanup();
@@ -138,13 +142,13 @@ export async function scheduleAdhocCleanup () {
         return;
     }
 
-    await scheduler.runJob({
+    await scheduler.runJob<CleanupJobData>({
         name: SchedulerJob.CleanupJob,
         runAt: nextCleanupJobTime < new Date() ? new Date() : nextCleanupJobTime,
         data: {
             fromCron: false,
             jobGuid: crypto.randomUUID(),
-        } satisfies CleanupJobData,
+        },
     });
 
     console.log(`Cleanup: Next ad-hoc cleanup: ${nextCleanupJobTime.toUTCString()}`);

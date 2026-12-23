@@ -2,7 +2,7 @@ import { context, reddit, redis, scheduler, settings, WikiPage, ZMember } from "
 import { deflate, inflate } from "pako";
 import pluralize from "pluralize";
 import { AppSetting } from "./settings.js";
-import { POINTS_STORE_KEY } from "./constants.js";
+import { FormName, INSTALL_DATE_KEY, POINTS_STORE_KEY } from "./constants.js";
 import z from "zod";
 import { UiResponse } from "@devvit/web/shared";
 import { scheduleAdhocCleanup, setCleanupForUsers } from "../tasks";
@@ -62,6 +62,7 @@ export async function backupAllScores (): Promise<UiResponse> {
         await reddit.updateWikiPageSettings({
             subredditName: context.subredditName,
             page: BACKUP_WIKI_PAGE,
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-assignment
             permLevel: 2, // Mods Only
             listed: true,
         });
@@ -98,7 +99,7 @@ export async function showRestoreForm (): Promise<UiResponse> {
 
     return {
         showForm: {
-            name: "restoreScoresForm",
+            name: FormName.RestoreScores,
             form: {
                 title: "Restore ReputatorBot Points",
                 fields: [
@@ -166,17 +167,17 @@ export async function restoreFormHandler (restoreFormValues: RestoreScoresFormVa
 
     await setCleanupForUsers(scoresToAdd.map(score => score.u));
 
-    await scheduler.runJob({
+    await scheduler.runJob<UpdateLeaderboardJobData>({
         name: SchedulerJob.UpdateLeaderboard,
         runAt: new Date(),
         data: {
             reason: "Imported data from backup",
             jobGuid: crypto.randomUUID(),
-        } satisfies UpdateLeaderboardJobData,
+        },
     });
 
     // Remove "Install Date" redis key, because we can now assume that historical data is populated.
-    await redis.del("InstallDate");
+    await redis.del(INSTALL_DATE_KEY);
 
     await scheduleAdhocCleanup();
 
