@@ -9,8 +9,8 @@ jobs:
       - name: use node.js
         uses: actions/setup-node@v6
         with:
-          node-version: '22.x'
+          node-version: '26.x'
       - run: npm install
       - run: npx eslint
+      - run: npm run test
       - run: npm run type-check
-      - run: npm run build
